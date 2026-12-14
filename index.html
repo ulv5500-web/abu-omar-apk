@@ -23,7 +23,7 @@
     --border: #e2e8f0;
   }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
   header {
     background: linear-gradient(135deg, var(--primary), var(--primary-light));
     color: #fff; padding: 18px 16px; text-align: center;
@@ -56,18 +56,10 @@
     width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 10px;
     font-size: 0.95rem; margin-bottom: 12px; background: #fff;
   }
-  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .calc-box {
-    background: #e8f5e9; border: 1px solid #a3cfbb; border-radius: 10px;
-    padding: 12px; margin-bottom: 12px; text-align: center;
-  }
-  .calc-box span { display: block; font-size: 0.8rem; color: var(--primary); }
-  .calc-box strong { font-size: 1.25rem; color: var(--primary); }
   button.btn {
     width: 100%; padding: 12px; border: none; border-radius: 10px;
     background: var(--primary); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
   }
-  button.btn-print { background: #0d6efd; margin-bottom: 12px; }
   button.btn-secondary { background: #e2e8f0; color: var(--text); margin-top: 8px; }
   button.btn-danger { background: var(--danger); padding: 6px 10px; font-size: 0.75rem; width: auto; border-radius: 6px; }
   .inv-item {
@@ -78,7 +70,7 @@
   .inv-info h4 { margin: 0 0 3px; font-size: 0.92rem; }
   .inv-info span { font-size: 0.76rem; color: var(--muted); }
   .inv-amount { text-align: left; }
-  .inv-amount strong { display: block; font-size: 0.95rem; }
+  .inv-amount strong { display: block; color: var(--danger); font-size: 0.95rem; }
   .tabs {
     position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
     display: flex; border-top: 1px solid var(--border); z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
@@ -94,20 +86,13 @@
   .filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .filter-row select, .filter-row input { margin-bottom: 0; }
   .badge { padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; background: #e8f5e9; color: var(--primary); font-weight: 700; }
-
-  @media print {
-    body { background: #fff; padding-bottom: 0; }
-    .tabs, .no-print, button { display: none !important; }
-    header { position: static; background: #0f5132 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .card { box-shadow: none; border: 1px solid #ccc; }
-  }
 </style>
 </head>
 <body>
 
 <header>
   <h1>🐑 محاسب الخاص أبو عمر</h1>
-  <p>متابعة الحسابات البنكية وفواتير ومبيعات الحلال</p>
+  <p>متابعة الحسابات البنكية وفواتير ومصاريف الحلال</p>
 </header>
 
 <div class="container">
@@ -117,7 +102,7 @@
       <div class="card-title">الملخص العام للميزانية</div>
       <div class="summary-grid">
         <div class="stat-box">
-          <span class="stat-label">إجمالي المودع والمبيعات</span>
+          <span class="stat-label">إجمالي المودع</span>
           <span class="stat-val val-dark" id="tot-deposited">0</span>
         </div>
         <div class="stat-box">
@@ -140,88 +125,59 @@
     </div>
 
     <div class="card">
-      <div class="card-title">آخر ٥ عمليات مسجلة</div>
+      <div class="card-title">آخر ٥ فواتير مسجلة</div>
       <div id="recent-invoices"></div>
     </div>
   </div>
 
-  <!-- الصفحة 2: تسجيل فاتورة أو مبيعات -->
+  <!-- الصفحة 2: تسجيل فاتورة جديدة -->
   <div id="page-add" class="page">
     <div class="card">
-      <div class="card-title">تسجيل عملية (مصروف أو مبيعات حلال)</div>
+      <div class="card-title">تسجيل فاتورة مشتريات / مصروف</div>
       <form id="invoice-form" onsubmit="addInvoice(event)">
-        <label>نوع العملية:</label>
-        <select id="inv-type" onchange="toggleTypeUI()">
-          <option value="expense">مصروف / فاتورة مشتريات (تُخصم من الرصيد)</option>
-          <option value="income">مبيعات حلال / دخل (تُضاف إلى الرصيد)</option>
-        </select>
-
-        <label>اختر الحساب البنكي:</label>
+        <label>اختر الحساب البنكي المسحوب منه:</label>
         <select id="inv-account" required></select>
 
-        <label>الصنف / البيان:</label>
-        <select id="inv-category" onchange="toggleHeadCalc()" required>
+        <label>نوع المصروف / الصنف:</label>
+        <select id="inv-category" required>
+          <option value="شراء حلال">شراء حلال / فحول</option>
           <option value="برسيم">علف برسيم</option>
           <option value="رودس">علف رودس</option>
           <option value="شعير">علف شعير</option>
-          <option value="شراء حلال">شراء حلال / فحول</option>
-          <option value="مبيعات حلال">مبيعات حلال (طليان / جفار)</option>
           <option value="رواتب عمال">رواتب عمال</option>
           <option value="ماء">وايت ماء</option>
           <option value="علاج وتحصين">علاجات وتحصينات</option>
-          <option value="أخرى">مصاريف / إيرادات أخرى</option>
+          <option value="أخرى">مصاريف أخرى</option>
         </select>
 
-        <!-- حاسبة عدد الرؤوس وسعر الرأس الواحد -->
-        <div id="head-calc-section" style="display:none; background:#f8faf9; padding:12px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
-          <div class="row-2">
-            <div>
-              <label>عدد الرؤوس:</label>
-              <input type="number" id="inv-heads" min="1" step="1" placeholder="مثال: 50" oninput="calcHeadsTotal()">
-            </div>
-            <div>
-              <label>سعر الرأس الواحد (ريال):</label>
-              <input type="number" id="inv-unit-price" min="1" step="0.01" placeholder="مثال: 1500" oninput="calcHeadsTotal()">
-            </div>
-          </div>
-          <div class="calc-box" style="margin-bottom:0;">
-            <span>المجموع الإجمالي المحسوب تلقائياً:</span>
-            <strong id="heads-total-display">0 ريال</strong>
-          </div>
-        </div>
-
-        <label id="amount-label">المبلغ الإجمالي (ريال):</label>
-        <input type="number" id="inv-amount" step="0.01" min="1" placeholder="مثال: 2064" required>
+        <label>المبلغ الإجمالي للفاتورة (ريال وهلل):</label>
+        <input type="number" id="inv-amount" step="0.01" min="0.01" placeholder="مثال: 1500.10" required>
 
         <label>التاريخ:</label>
         <input type="date" id="inv-date" required>
 
-        <label>ملاحظات إضافية (اختياري):</label>
-        <input type="text" id="inv-note" placeholder="مثال: 50 رأس حري من سوق الرياض">
+        <label>بيان الفاتورة / ملاحظات (اختياري):</label>
+        <input type="text" id="inv-note" placeholder="مثال: شراء حري ١٥٠٠.١٠ أو تريلة برسيم">
 
-        <button type="submit" class="btn">حفظ العملية وتحديث الرصيد</button>
+        <button type="submit" class="btn">حفظ الفاتورة وخصمها من الرصيد</button>
       </form>
     </div>
   </div>
 
-  <!-- الصفحة 3: التقارير والطباعة -->
+  <!-- الصفحة 3: التقارير اليومية والشهرية والسنوية -->
   <div id="page-reports" class="page">
     <div class="card">
-      <div class="card-title">
-        <span>التقارير المالية</span>
-        <button class="btn btn-print no-print" style="width:auto; padding:7px 14px; font-size:0.82rem; margin:0;" onclick="printReport()">🖨️ طباعة التقرير</button>
-      </div>
-
-      <div class="filter-row no-print">
+      <div class="card-title">التقارير المالية (يومي / شهري / سنوي)</div>
+      <div class="filter-row">
         <select id="rep-type" onchange="renderReports()">
           <option value="daily">تقرير يومي</option>
           <option value="monthly" selected>تقرير شهري</option>
           <option value="yearly">تقرير سنوي</option>
-          <option value="all">جميع العمليات</option>
+          <option value="all">جميع الفواتير</option>
         </select>
         <input type="date" id="rep-date" onchange="renderReports()">
       </div>
-      <div class="filter-row no-print">
+      <div class="filter-row">
         <select id="rep-account" onchange="renderReports()">
           <option value="all">كل الحسابات البنكية</option>
         </select>
@@ -233,55 +189,45 @@
           <span class="stat-val val-red" id="rep-spent">0</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">مبيعات الفترة</span>
-          <span class="stat-val val-green" id="rep-income">0</span>
+          <span class="stat-label">عدد الفواتير</span>
+          <span class="stat-val val-dark" id="rep-count">0</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">المتبقي في الحساب</span>
-          <span class="stat-val val-dark" id="rep-rem">0</span>
+          <span class="stat-label">المتبقي الكلي</span>
+          <span class="stat-val val-green" id="rep-rem">0</span>
         </div>
       </div>
 
       <div id="report-breakdown" style="margin-bottom:14px;"></div>
-      <div class="card-title" style="font-size:0.9rem;">سجل عمليات الفترة</div>
+      <div class="card-title" style="font-size:0.9rem;">سجل فواتير الفترة</div>
       <div id="report-list"></div>
     </div>
   </div>
 
-  <!-- الصفحة 4: إدارة الحسابات والنسخ الاحتياطي -->
+  <!-- الصفحة 4: إدارة الحسابات والإيداعات -->
   <div id="page-settings" class="page">
     <div class="card">
       <div class="card-title">إدارة الحسابات البنكية والأرصدة المودعة</div>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">يمكنك تعديل المبلغ المودع لكل حساب أو إضافة إيداع جديد:</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">يمكنك تعديل المبلغ المودع لكل حساب بالريال والهلل:</p>
       <div id="edit-accounts-list"></div>
       <button class="btn" onclick="saveAccounts()">حفظ التعديلات</button>
     </div>
 
     <div class="card">
-      <div class="card-title">النسخ الاحتياطي واسترجاع البيانات</div>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">احفظ نسخة من بياناتك كملف أو انسخ كود النسخة الاحتياطية في الواتساب لحفظها:</p>
-      
-      <button class="btn" style="margin-bottom:8px;" onclick="exportDataFile()">📥 تنزيل ملف النسخة الاحتياطية</button>
-      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="copyBackupText()">📋 نسخ بيانات النسخة الاحتياطية (نص)</button>
-      
-      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
-      
-      <label>استرجاع البيانات من ملف:</label>
-      <input type="file" id="import-file" accept=".json,application/json,text/plain" onchange="importDataFile(event)">
-      
-      <label>أو الصق كود النسخة الاحتياطية هنا للاسترجاع:</label>
-      <textarea id="restore-text" rows="3" placeholder="الصق النص المنسوخ هنا ثم اضغط زر الاسترجاع..."></textarea>
-      <button class="btn btn-secondary" onclick="importBackupText()">🔄 استرجاع البيانات من النص</button>
+      <div class="card-title">النسخ الاحتياطي للبيانات</div>
+      <button class="btn btn-secondary" onclick="exportData()">تصدير نسخة احتياطية (حفظ ملف)</button>
+      <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
+      <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">استعادة نسخة احتياطية</button>
     </div>
   </div>
 </div>
 
-<nav class="tabs no-print">
+<nav class="tabs">
   <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
     <span class="tab-icon">🏦</span><span>الحسابات</span>
   </button>
   <button class="tab-btn" id="tab-add" onclick="switchTab('add')">
-    <span class="tab-icon">➕</span><span>إضافة عملية</span>
+    <span class="tab-icon">➕</span><span>إضافة فاتورة</span>
   </button>
   <button class="tab-btn" id="tab-reports" onclick="switchTab('reports')">
     <span class="tab-icon">📊</span><span>التقارير</span>
@@ -310,21 +256,28 @@
   })();
 
   const defaultAccounts = [
-    { id: 'acc1', name: 'حساب ١: شراء الحري والأعلاف', deposited: 171201 },
-    { id: 'acc2', name: 'حساب ٢: رواتب العمال', deposited: 18000 },
-    { id: 'acc3', name: 'حساب ٣: الماء والعلاجات', deposited: 24000 }
+    { id: 'acc_halal', name: 'حساب ١: شراء الحلال', deposited: 0 },
+    { id: 'acc_feed', name: 'حساب ٢: الأعلاف', deposited: 0 },
+    { id: 'acc_workers', name: 'حساب ٣: رواتب العمال', deposited: 0 },
+    { id: 'acc_water', name: 'حساب ٤: الموية', deposited: 0 },
+    { id: 'acc_meds', name: 'حساب ٥: العلاجات', deposited: 0 }
   ];
 
-  let accounts = JSON.parse(localStorage.getItem('abu_omar_accounts')) || defaultAccounts;
-  let invoices = JSON.parse(localStorage.getItem('abu_omar_invoices')) || [];
+  let accounts = JSON.parse(localStorage.getItem('abu_omar_accounts_v2')) || defaultAccounts;
+  let invoices = JSON.parse(localStorage.getItem('abu_omar_invoices_v2')) || [];
 
   function saveState() {
-    localStorage.setItem('abu_omar_accounts', JSON.stringify(accounts));
-    localStorage.setItem('abu_omar_invoices', JSON.stringify(invoices));
+    localStorage.setItem('abu_omar_accounts_v2', JSON.stringify(accounts));
+    localStorage.setItem('abu_omar_invoices_v2', JSON.stringify(invoices));
+  }
+
+  function roundHalala(num) {
+    return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
   }
 
   function fmt(num) {
-    return Number(num).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ر.س';
+    const cleanNum = roundHalala(num);
+    return cleanNum.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ر.س';
   }
 
   function switchTab(tab) {
@@ -333,7 +286,7 @@
     document.getElementById('page-' + tab).classList.add('active');
     document.getElementById('tab-' + tab).classList.add('active');
     if (tab === 'home') renderHome();
-    if (tab === 'add') { populateSelects(); toggleHeadCalc(); }
+    if (tab === 'add') populateSelects();
     if (tab === 'reports') { populateSelects(); renderReports(); }
     if (tab === 'settings') renderSettings();
   }
@@ -346,56 +299,17 @@
       accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
   }
 
-  function toggleTypeUI() {
-    const type = document.getElementById('inv-type').value;
-    const catSelect = document.getElementById('inv-category');
-    if (type === 'income') {
-      catSelect.value = 'مبيعات حلال';
-    } else if (catSelect.value === 'مبيعات حلال') {
-      catSelect.value = 'شراء حلال';
-    }
-    toggleHeadCalc();
-  }
-
-  function toggleHeadCalc() {
-    const cat = document.getElementById('inv-category').value;
-    const section = document.getElementById('head-calc-section');
-    if (cat === 'شراء حلال' || cat === 'مبيعات حلال') {
-      section.style.display = 'block';
-    } else {
-      section.style.display = 'none';
-      document.getElementById('inv-heads').value = '';
-      document.getElementById('inv-unit-price').value = '';
-      document.getElementById('heads-total-display').textContent = '0 ريال';
-    }
-  }
-
-  function calcHeadsTotal() {
-    const heads = parseFloat(document.getElementById('inv-heads').value) || 0;
-    const price = parseFloat(document.getElementById('inv-unit-price').value) || 0;
-    const total = heads * price;
-    document.getElementById('heads-total-display').textContent = total.toLocaleString('en-US') + ' ريال';
-    if (total > 0) {
-      document.getElementById('inv-amount').value = total;
-    }
-  }
-
   function renderHome() {
-    let totBaseDep = 0, totIncome = 0, totSpent = 0;
+    let totDep = 0, totSpent = 0;
     const accList = document.getElementById('accounts-list');
     accList.innerHTML = '';
 
     accounts.forEach(acc => {
-      const spent = invoices.filter(i => i.accountId === acc.id && i.type !== 'income').reduce((s, i) => s + Number(i.amount), 0);
-      const income = invoices.filter(i => i.accountId === acc.id && i.type === 'income').reduce((s, i) => s + Number(i.amount), 0);
-      const totalAvailable = Number(acc.deposited) + income;
-      const rem = totalAvailable - spent;
-
-      totBaseDep += Number(acc.deposited);
-      totIncome += income;
-      totSpent += spent;
-
-      const pct = totalAvailable > 0 ? Math.min(100, Math.round((spent / totalAvailable) * 100)) : 0;
+      const spent = roundHalala(invoices.filter(i => i.accountId === acc.id).reduce((s, i) => s + Number(i.amount), 0));
+      const rem = roundHalala(Number(acc.deposited) - spent);
+      totDep = roundHalala(totDep + Number(acc.deposited));
+      totSpent = roundHalala(totSpent + spent);
+      const pct = acc.deposited > 0 ? Math.min(100, Math.round((spent / acc.deposited) * 100)) : 0;
       const barClass = pct >= 90 ? 'crit' : (pct >= 70 ? 'warn' : '');
 
       accList.innerHTML += `
@@ -405,7 +319,7 @@
             <span class="${rem < 0 ? 'val-red' : 'val-green'}">${fmt(rem)}</span>
           </div>
           <div class="acc-nums">
-            <span>الرصيد + الدخل: ${fmt(totalAvailable)}</span>
+            <span>المودع: ${fmt(acc.deposited)}</span>
             <span>المصروف: ${fmt(spent)} (${pct}%)</span>
           </div>
           <div class="progress-bg"><div class="progress-fill ${barClass}" style="width:${pct}%"></div></div>
@@ -413,27 +327,25 @@
       `;
     });
 
-    document.getElementById('tot-deposited').textContent = fmt(totBaseDep + totIncome);
+    document.getElementById('tot-deposited').textContent = fmt(totDep);
     document.getElementById('tot-spent').textContent = fmt(totSpent);
-    document.getElementById('tot-remaining').textContent = fmt((totBaseDep + totIncome) - totSpent);
+    document.getElementById('tot-remaining').textContent = fmt(totDep - totSpent);
 
     const recent = [...invoices].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
     const recEl = document.getElementById('recent-invoices');
     if (recent.length === 0) {
-      recEl.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center;">لا توجد عمليات مسجلة حتى الآن</p>';
+      recEl.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center;">لا توجد فواتير مسجلة حتى الآن</p>';
     } else {
       recEl.innerHTML = recent.map(inv => {
         const accName = (accounts.find(a => a.id === inv.accountId) || {}).name || '';
-        const isInc = inv.type === 'income';
-        const headsTxt = (inv.heads && inv.unitPrice) ? ` (${inv.heads} رأس × ${inv.unitPrice} ريال)` : '';
         return `
           <div class="inv-item">
             <div class="inv-info">
-              <h4>${inv.category}${headsTxt} ${inv.note ? '- ' + inv.note : ''}</h4>
+              <h4>${inv.category} ${inv.note ? '- ' + inv.note : ''}</h4>
               <span>${inv.date} | ${accName}</span>
             </div>
             <div class="inv-amount">
-              <strong style="color:${isInc ? 'var(--primary-light)' : 'var(--danger)'};">${isInc ? '+' : '-'} ${fmt(inv.amount)}</strong>
+              <strong>- ${fmt(inv.amount)}</strong>
             </div>
           </div>
         `;
@@ -443,16 +355,12 @@
 
   function addInvoice(e) {
     e.preventDefault();
-    const heads = parseFloat(document.getElementById('inv-heads').value) || 0;
-    const unitPrice = parseFloat(document.getElementById('inv-unit-price').value) || 0;
+    const rawAmount = parseFloat(document.getElementById('inv-amount').value);
     const inv = {
       id: Date.now().toString(),
-      type: document.getElementById('inv-type').value,
       accountId: document.getElementById('inv-account').value,
       category: document.getElementById('inv-category').value,
-      heads: heads > 0 ? heads : null,
-      unitPrice: unitPrice > 0 ? unitPrice : null,
-      amount: parseFloat(document.getElementById('inv-amount').value),
+      amount: roundHalala(rawAmount),
       date: document.getElementById('inv-date').value,
       note: document.getElementById('inv-note').value.trim()
     };
@@ -460,13 +368,12 @@
     saveState();
     document.getElementById('invoice-form').reset();
     document.getElementById('inv-date').valueAsDate = new Date();
-    document.getElementById('head-calc-section').style.display = 'none';
-    alert('تم حفظ العملية وتحديث الرصيد بنجاح');
+    alert('تم حفظ الفاتورة وخصم المبلغ من الحساب بنجاح');
     switchTab('home');
   }
 
   function deleteInvoice(id) {
-    if (!confirm('هل تريد حذف هذه العملية وإعادة الرصيد كما كان؟')) return;
+    if (!confirm('هل تريد حذف هذه الفاتورة وإعادة المبلغ لرصيد الحساب؟')) return;
     invoices = invoices.filter(i => i.id !== id);
     saveState();
     renderReports();
@@ -486,22 +393,16 @@
       return true;
     }).sort((a, b) => b.date.localeCompare(a.date));
 
-    const periodSpent = filtered.filter(i => i.type !== 'income').reduce((s, i) => s + Number(i.amount), 0);
-    const periodIncome = filtered.filter(i => i.type === 'income').reduce((s, i) => s + Number(i.amount), 0);
-
-    const totalDep = accounts.filter(a => selAcc === 'all' || a.id === selAcc).reduce((s, a) => s + Number(a.deposited), 0);
-    const totalAllIncome = invoices.filter(i => (selAcc === 'all' || i.accountId === selAcc) && i.type === 'income').reduce((s, i) => s + Number(i.amount), 0);
-    const totalAllSpent = invoices.filter(i => (selAcc === 'all' || i.accountId === selAcc) && i.type !== 'income').reduce((s, i) => s + Number(i.amount), 0);
+    const periodSpent = roundHalala(filtered.reduce((s, i) => s + Number(i.amount), 0));
+    const totalDep = roundHalala(accounts.filter(a => selAcc === 'all' || a.id === selAcc).reduce((s, a) => s + Number(a.deposited), 0));
+    const totalAllSpent = roundHalala(invoices.filter(i => selAcc === 'all' || i.accountId === selAcc).reduce((s, i) => s + Number(i.amount), 0));
 
     document.getElementById('rep-spent').textContent = fmt(periodSpent);
-    document.getElementById('rep-income').textContent = fmt(periodIncome);
-    document.getElementById('rep-rem').textContent = fmt((totalDep + totalAllIncome) - totalAllSpent);
+    document.getElementById('rep-count').textContent = filtered.length;
+    document.getElementById('rep-rem').textContent = fmt(totalDep - totalAllSpent);
 
     const byCat = {};
-    filtered.forEach(i => {
-      const label = (i.type === 'income' ? 'دخل: ' : '') + i.category;
-      byCat[label] = (byCat[label] || 0) + Number(i.amount);
-    });
+    filtered.forEach(i => { byCat[i.category] = roundHalala((byCat[i.category] || 0) + Number(i.amount)); });
     const breakEl = document.getElementById('report-breakdown');
     breakEl.innerHTML = Object.keys(byCat).map(cat =>
       `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:0.85rem;">
@@ -512,30 +413,24 @@
 
     const listEl = document.getElementById('report-list');
     if (filtered.length === 0) {
-      listEl.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center;">لا توجد عمليات في هذه الفترة</p>';
+      listEl.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center;">لا توجد فواتير في هذه الفترة</p>';
     } else {
       listEl.innerHTML = filtered.map(inv => {
         const accName = (accounts.find(a => a.id === inv.accountId) || {}).name || '';
-        const isInc = inv.type === 'income';
-        const headsTxt = (inv.heads && inv.unitPrice) ? ` (${inv.heads} رأس × ${inv.unitPrice} ريال)` : '';
         return `
           <div class="inv-item">
             <div class="inv-info">
-              <h4>${inv.category}${headsTxt} ${inv.note ? '- ' + inv.note : ''}</h4>
+              <h4>${inv.category} ${inv.note ? '- ' + inv.note : ''}</h4>
               <span>${inv.date} | ${accName}</span>
             </div>
             <div class="inv-amount">
-              <strong style="color:${isInc ? 'var(--primary-light)' : 'var(--danger)'};">${isInc ? '+' : '-'} ${fmt(inv.amount)}</strong>
-              <button class="btn btn-danger no-print" onclick="deleteInvoice('${inv.id}')">حذف</button>
+              <strong>${fmt(inv.amount)}</strong>
+              <button class="btn btn-danger" onclick="deleteInvoice('${inv.id}')">حذف</button>
             </div>
           </div>
         `;
       }).join('');
     }
-  }
-
-  function printReport() {
-    window.print();
   }
 
   function renderSettings() {
@@ -544,8 +439,8 @@
       <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
         <label>اسم الحساب ${idx + 1}:</label>
         <input type="text" id="acc-name-${idx}" value="${acc.name}">
-        <label>إجمالي الرصيد المودع (ريال):</label>
-        <input type="number" id="acc-dep-${idx}" value="${acc.deposited}">
+        <label>إجمالي الرصيد المودع (ريال وهلل):</label>
+        <input type="number" step="0.01" id="acc-dep-${idx}" value="${acc.deposited}">
       </div>
     `).join('');
   }
@@ -553,77 +448,41 @@
   function saveAccounts() {
     accounts.forEach((acc, idx) => {
       acc.name = document.getElementById(`acc-name-${idx}`).value.trim() || acc.name;
-      acc.deposited = parseFloat(document.getElementById(`acc-dep-${idx}`).value) || 0;
+      acc.deposited = roundHalala(parseFloat(document.getElementById(`acc-dep-${idx}`).value) || 0);
     });
     saveState();
     alert('تم تحديث الأرصدة المودعة بنجاح');
     switchTab('home');
   }
 
-  function exportDataFile() {
-    const dataStr = JSON.stringify({ accounts, invoices }, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
-    const fileName = `محاسب_ابو_عمر_${new Date().toISOString().slice(0,10)}.json`;
-    const link = document.createElement('a');
-    link.setAttribute('href', dataUri);
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  function exportData() {
+    const data = JSON.stringify({ accounts, invoices }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `محاسب_ابو_عمر_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
   }
 
-  function copyBackupText() {
-    const dataStr = JSON.stringify({ accounts, invoices });
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(dataStr).then(() => {
-        alert('تم نسخ كود النسخة الاحتياطية! الصقه في الواتساب أو الملاحظات لحفظه.');
-      }).catch(() => {
-        document.getElementById('restore-text').value = dataStr;
-        alert('تم وضع كود النسخة الاحتياطية في المربع بالأسفل، حدده وانسخه.');
-      });
-    } else {
-      document.getElementById('restore-text').value = dataStr;
-      alert('تم وضع كود النسخة الاحتياطية في المربع بالأسفل، حدده وانسخه.');
-    }
-  }
-
-  function applyBackupObject(parsed) {
-    if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.invoices)) {
-      accounts = parsed.accounts;
-      invoices = parsed.invoices;
-      saveState();
-      alert('تمت استعادة البيانات بنجاح!');
-      switchTab('home');
-    } else {
-      alert('بيانات النسخة الاحتياطية غير صحيحة.');
-    }
-  }
-
-  function importDataFile(e) {
+  function importData(e) {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(ev) {
       try {
-        applyBackupObject(JSON.parse(ev.target.result));
+        const parsed = JSON.parse(ev.target.result);
+        if (parsed.accounts && parsed.invoices) {
+          accounts = parsed.accounts;
+          invoices = parsed.invoices;
+          saveState();
+          alert('تمت استعادة البيانات بنجاح');
+          switchTab('home');
+        }
       } catch (err) {
-        alert('تعذر قراءة الملف، تأكد أنه ملف نسخة احتياطية صحيح.');
+        alert('الملف غير صالح');
       }
     };
     reader.readAsText(file);
-  }
-
-  function importBackupText() {
-    const raw = document.getElementById('restore-text').value.trim();
-    if (!raw) {
-      alert('الرجاء لصق كود النسخة الاحتياطية في المربع أولاً.');
-      return;
-    }
-    try {
-      applyBackupObject(JSON.parse(raw));
-    } catch (err) {
-      alert('النص الملصق غير مكتمل أو غير صالح.');
-    }
   }
 
   const today = new Date().toISOString().slice(0, 10);
