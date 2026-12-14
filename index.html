@@ -98,7 +98,6 @@
   .filter-row select, .filter-row input { margin-bottom: 0; }
   .badge { padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; background: #e8f5e9; color: var(--primary); font-weight: 700; }
 
-  /* نافذة معاينة الفاتورة */
   .modal-overlay {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
     z-index: 200; align-items: center; justify-content: center; padding: 16px;
@@ -506,7 +505,7 @@
     document.getElementById('single-invoice-modal').classList.remove('open');
   }
 
-  // دالة إنشاء وتصدير PDF كاملة بدون قص وبجودة A4 عالية
+  // دالة إنشاء وتصدير PDF كاملة وواضحة بدون صفحة بيضاء
   async function generateCleanPDF(htmlContent, fileName, shareTitle, btnEl, defaultText) {
     if (typeof html2pdf === 'undefined') {
       alert('تأكد من اتصالك بالإنترنت لتجهيز ملف PDF.');
@@ -515,36 +514,35 @@
     btnEl.textContent = '⏳ جاري التجهيز...';
     btnEl.disabled = true;
 
-    // إنشاء حاوية نظيفة ومستقلة في أعلى الصفحة لتفادي أي قص بسبب التمرير أو النوافذ المنبثقة
-    const wrapper = document.createElement('div');
-    wrapper.style.position = 'fixed';
-    wrapper.style.top = '0';
-    wrapper.style.left = '0';
-    wrapper.style.width = '720px';
-    wrapper.style.background = '#ffffff';
-    wrapper.style.zIndex = '-9999';
-    wrapper.style.padding = '24px';
-    wrapper.style.direction = 'rtl';
-    wrapper.style.fontFamily = "system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
-    wrapper.innerHTML = htmlContent;
-    document.body.appendChild(wrapper);
+    const overlay = document.createElement('div');
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.background = '#ffffff';
+    overlay.style.zIndex = '99999';
+    overlay.style.overflow = 'auto';
+    overlay.style.padding = '16px';
+    overlay.innerHTML = `<div id="pdf-capture-target" style="width: 680px; margin: 0 auto; background: #ffffff; direction: rtl; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;">${htmlContent}</div>`;
+    document.body.appendChild(overlay);
+
+    await new Promise(resolve => setTimeout(resolve, 250));
 
     try {
+      const target = document.getElementById('pdf-capture-target');
       const opt = {
-        margin: [10, 10, 10, 10],
+        margin: [8, 8, 8, 8],
         filename: fileName,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2,
           useCORS: true,
+          backgroundColor: '#ffffff',
           scrollX: 0,
-          scrollY: 0,
-          windowWidth: 760
+          scrollY: 0
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
-      const base64DataUri = await html2pdf().set(opt).from(wrapper).outputPdf('datauristring');
+      const base64DataUri = await html2pdf().set(opt).from(target).outputPdf('datauristring');
       const base64Content = base64DataUri.split(',')[1];
 
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
@@ -559,14 +557,14 @@
           dialogTitle: 'اختر مكان حفظ أو طباعة ملف PDF'
         });
       } else {
-        await html2pdf().set(opt).from(wrapper).save();
+        await html2pdf().set(opt).from(target).save();
       }
     } catch (e) {
       if (e && !String(e).includes('canceled')) {
         alert('تنبيه: ' + e);
       }
     } finally {
-      document.body.removeChild(wrapper);
+      document.body.removeChild(overlay);
       btnEl.textContent = defaultText;
       btnEl.disabled = false;
     }
@@ -585,13 +583,15 @@
       <div style="border: 3px solid #0f5132; border-radius: 16px; padding: 28px; background: #ffffff; color: #1c2520;">
         <div style="text-align: center; background: #0f5132; color: #ffffff; padding: 18px; border-radius: 12px; margin-bottom: 22px;">
           <h1 style="margin: 0; font-size: 26px;">🐑 سند فاتورة مشتريات / مصروف</h1>
-          <p style="margin: 6px 0 0; font-size: 16px; opacity: 0.95;">محاسب الخاص - أبو عمر</p>
+          <p style="margin: 6px 0 0; font-size: 16px;">محاسب الخاص - أبو عمر</p>
         </div>
 
-        <div style="display: flex; justify-content: space-between; background: #f8faf9; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 20px; font-size: 15px;">
-          <span><strong>رقم الفاتورة:</strong> #${inv.id.slice(-5)}</span>
-          <span><strong>التاريخ:</strong> ${inv.date}</span>
-        </div>
+        <table style="width: 100%; border-collapse: collapse; background: #f8faf9; border: 1px solid #cbd5e1; margin-bottom: 20px; font-size: 15px;">
+          <tr>
+            <td style="padding: 12px 16px;"><strong>رقم الفاتورة:</strong> #${inv.id.slice(-5)}</td>
+            <td style="padding: 12px 16px; text-align: left;"><strong>التاريخ:</strong> ${inv.date}</td>
+          </tr>
+        </table>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 16px;">
           <tr>
@@ -617,10 +617,12 @@
           </tr>` : ''}
         </table>
 
-        <div style="background: #e8f5e9; border: 2px solid #198754; border-radius: 12px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: bold; color: #0f5132;">
-          <span>المبلغ الإجمالي المدفوع:</span>
-          <span>${fmt(inv.amount)}</span>
-        </div>
+        <table style="width: 100%; border-collapse: collapse; background: #e8f5e9; border: 2px solid #198754; font-size: 21px; font-weight: bold; color: #0f5132;">
+          <tr>
+            <td style="padding: 16px 20px;">المبلغ الإجمالي المدفوع:</td>
+            <td style="padding: 16px 20px; text-align: left;">${fmt(inv.amount)}</td>
+          </tr>
+        </table>
 
         <div style="text-align: center; margin-top: 24px; padding-top: 12px; border-top: 1px dashed #cbd5e1; font-size: 13px; color: #6c757d;">
           تم إصدار هذا السند إلكترونياً من تطبيق محاسب الخاص أبو عمر
