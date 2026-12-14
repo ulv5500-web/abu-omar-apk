@@ -24,7 +24,7 @@
     --border: #e2e8f0;
   }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
   header {
     background: linear-gradient(135deg, var(--primary), var(--primary-light));
     color: #fff; padding: 18px 16px; text-align: center;
@@ -57,22 +57,31 @@
     width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 10px;
     font-size: 0.95rem; margin-bottom: 12px; background: #fff;
   }
+  .calc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .total-preview {
+    background: #e8f5e9; border: 1.5px solid var(--primary-light); border-radius: 10px;
+    padding: 12px; text-align: center; margin-bottom: 14px;
+  }
+  .total-preview span { display: block; font-size: 0.8rem; color: var(--primary); margin-bottom: 3px; }
+  .total-preview strong { font-size: 1.25rem; color: var(--primary); }
   button.btn {
     width: 100%; padding: 12px; border: none; border-radius: 10px;
     background: var(--primary); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
   }
   button.btn-pdf { background: #0284c7; width: auto; padding: 7px 12px; font-size: 0.8rem; }
+  button.btn-mini-pdf { background: #0284c7; color: #fff; border: none; padding: 5px 8px; font-size: 0.72rem; border-radius: 6px; cursor: pointer; font-weight: 700; }
   button.btn-secondary { background: #e2e8f0; color: var(--text); margin-top: 8px; }
-  button.btn-danger { background: var(--danger); padding: 6px 10px; font-size: 0.75rem; width: auto; border-radius: 6px; }
+  button.btn-danger { background: var(--danger); padding: 5px 8px; font-size: 0.72rem; width: auto; border-radius: 6px; }
   .inv-item {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 0; border-bottom: 1px solid var(--border);
+    padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
   }
   .inv-item:last-child { border-bottom: none; }
   .inv-info h4 { margin: 0 0 3px; font-size: 0.92rem; }
-  .inv-info span { font-size: 0.76rem; color: var(--muted); }
-  .inv-amount { text-align: left; }
-  .inv-amount strong { display: block; color: var(--danger); font-size: 0.95rem; }
+  .inv-info span { font-size: 0.76rem; color: var(--muted); display: block; }
+  .inv-amount { text-align: left; white-space: nowrap; }
+  .inv-amount strong { display: block; color: var(--danger); font-size: 0.95rem; margin-bottom: 4px; }
+  .inv-actions { display: flex; gap: 5px; justify-content: flex-end; }
   .tabs {
     position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
     display: flex; border-top: 1px solid var(--border); z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
@@ -88,6 +97,28 @@
   .filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .filter-row select, .filter-row input { margin-bottom: 0; }
   .badge { padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; background: #e8f5e9; color: var(--primary); font-weight: 700; }
+
+  /* نافذة الفاتورة الفردية للطباعة */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 200; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 460px;
+    padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+  }
+  .receipt-paper {
+    border: 2px solid #0f5132; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 12px;
+  }
+  .receipt-head { text-align: center; border-bottom: 1.5px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
+  .receipt-head h3 { margin: 0; color: #0f5132; font-size: 1.15rem; }
+  .receipt-head p { margin: 4px 0 0; font-size: 0.78rem; color: #6c757d; }
+  .receipt-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+  .receipt-total {
+    background: #f4f6f5; padding: 10px; border-radius: 8px; margin-top: 10px;
+    display: flex; justify-content: space-between; font-weight: 800; font-size: 1.05rem; color: #0f5132;
+  }
 </style>
 </head>
 <body>
@@ -152,14 +183,27 @@
           <option value="أخرى">مصاريف أخرى</option>
         </select>
 
-        <label>المبلغ الإجمالي للفاتورة (ريال وهلل):</label>
-        <input type="number" id="inv-amount" step="0.01" min="0.01" placeholder="مثال: 1500.10" required>
+        <div class="calc-row">
+          <div>
+            <label>العدد / الكمية:</label>
+            <input type="number" id="inv-qty" step="1" min="1" value="1" oninput="updateLiveTotal()" required>
+          </div>
+          <div>
+            <label>سعر الحبة / الرأس الواحد:</label>
+            <input type="number" id="inv-unit-price" step="0.01" min="0.01" placeholder="مثال: 1000" oninput="updateLiveTotal()" required>
+          </div>
+        </div>
+
+        <div class="total-preview">
+          <span>المبلغ الإجمالي المحسوب تلقائياً (العدد × السعر):</span>
+          <strong id="live-total-display">0 ر.س</strong>
+        </div>
 
         <label>التاريخ:</label>
         <input type="date" id="inv-date" required>
 
         <label>بيان الفاتورة / ملاحظات (اختياري):</label>
-        <input type="text" id="inv-note" placeholder="مثال: شراء حري ١٥٠٠.١٠ أو تريلة برسيم">
+        <input type="text" id="inv-note" placeholder="مثال: شراء ١٠ رؤوس حري أو تريلة برسيم">
 
         <button type="submit" class="btn">حفظ الفاتورة وخصمها من الرصيد</button>
       </form>
@@ -171,7 +215,7 @@
     <div class="card">
       <div class="card-title">
         <span>التقارير المالية</span>
-        <button class="btn btn-pdf" id="btn-pdf" onclick="exportReportPDF()">📄 تحويل إلى PDF</button>
+        <button class="btn btn-pdf" id="btn-pdf" onclick="exportReportPDF()">📄 تحويل التقرير PDF</button>
       </div>
       <div class="filter-row">
         <select id="rep-type" onchange="renderReports()">
@@ -240,6 +284,29 @@
   </div>
 </div>
 
+<!-- نافذة عرض وطباعة الفاتورة الواحدة PDF -->
+<div id="single-invoice-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div id="single-receipt-area" class="receipt-paper">
+      <div class="receipt-head">
+        <h3>🐑 سند فاتورة - محاسب الخاص أبو عمر</h3>
+        <p id="rec-id-date"></p>
+      </div>
+      <div class="receipt-row"><span>الحساب المسحوب منه:</span><strong id="rec-acc"></strong></div>
+      <div class="receipt-row"><span>الصنف / البيان:</span><strong id="rec-cat"></strong></div>
+      <div class="receipt-row"><span>العدد / الكمية:</span><strong id="rec-qty"></strong></div>
+      <div class="receipt-row"><span>سعر الحبة / الرأس:</span><strong id="rec-unit"></strong></div>
+      <div class="receipt-row" id="rec-note-row"><span>ملاحظات:</span><strong id="rec-note"></strong></div>
+      <div class="receipt-total">
+        <span>الإجمالي المدفوع:</span>
+        <span id="rec-total"></span>
+      </div>
+    </div>
+    <button class="btn" id="btn-single-pdf" style="background:#0284c7; margin-bottom:8px;" onclick="exportSingleInvoicePDF()">📄 حفظ / طباعة هذه الفاتورة PDF</button>
+    <button class="btn btn-secondary" style="margin-top:0;" onclick="closeReceiptModal()">إغلاق</button>
+  </div>
+</div>
+
 <nav class="tabs">
   <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
     <span class="tab-icon">🏦</span><span>الحسابات</span>
@@ -283,6 +350,7 @@
 
   let accounts = JSON.parse(localStorage.getItem('abu_omar_accounts_v2')) || defaultAccounts;
   let invoices = JSON.parse(localStorage.getItem('abu_omar_invoices_v2')) || [];
+  let activeReceiptInv = null;
 
   function saveState() {
     localStorage.setItem('abu_omar_accounts_v2', JSON.stringify(accounts));
@@ -298,13 +366,20 @@
     return cleanNum.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ر.س';
   }
 
+  function updateLiveTotal() {
+    const qty = parseFloat(document.getElementById('inv-qty').value) || 0;
+    const unit = parseFloat(document.getElementById('inv-unit-price').value) || 0;
+    const total = roundHalala(qty * unit);
+    document.getElementById('live-total-display').textContent = fmt(total);
+  }
+
   function switchTab(tab) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('page-' + tab).classList.add('active');
     document.getElementById('tab-' + tab).classList.add('active');
     if (tab === 'home') renderHome();
-    if (tab === 'add') populateSelects();
+    if (tab === 'add') { populateSelects(); updateLiveTotal(); }
     if (tab === 'reports') { populateSelects(); renderReports(); }
     if (tab === 'settings') renderSettings();
   }
@@ -315,6 +390,15 @@
     invAcc.innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
     repAcc.innerHTML = `<option value="all">كل الحسابات البنكية</option>` +
       accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+  }
+
+  function formatInvoiceSubtitle(inv) {
+    const qty = inv.qty || 1;
+    const unit = inv.unitPrice ? roundHalala(inv.unitPrice) : roundHalala(inv.amount);
+    if (qty > 1) {
+      return `العدد: ${qty} × ${fmt(unit)}`;
+    }
+    return `العدد: 1`;
   }
 
   function renderHome() {
@@ -360,10 +444,12 @@
           <div class="inv-item">
             <div class="inv-info">
               <h4>${inv.category} ${inv.note ? '- ' + inv.note : ''}</h4>
+              <span>${formatInvoiceSubtitle(inv)}</span>
               <span>${inv.date} | ${accName}</span>
             </div>
             <div class="inv-amount">
               <strong>- ${fmt(inv.amount)}</strong>
+              <button class="btn-mini-pdf" onclick="openSingleInvoiceModal('${inv.id}')">📄 فاتورة PDF</button>
             </div>
           </div>
         `;
@@ -373,21 +459,110 @@
 
   function addInvoice(e) {
     e.preventDefault();
-    const rawAmount = parseFloat(document.getElementById('inv-amount').value);
+    const qty = parseFloat(document.getElementById('inv-qty').value) || 1;
+    const unitPrice = roundHalala(parseFloat(document.getElementById('inv-unit-price').value) || 0);
+    const totalAmount = roundHalala(qty * unitPrice);
+
     const inv = {
       id: Date.now().toString(),
       accountId: document.getElementById('inv-account').value,
       category: document.getElementById('inv-category').value,
-      amount: roundHalala(rawAmount),
+      qty: qty,
+      unitPrice: unitPrice,
+      amount: totalAmount,
       date: document.getElementById('inv-date').value,
       note: document.getElementById('inv-note').value.trim()
     };
     invoices.push(inv);
     saveState();
     document.getElementById('invoice-form').reset();
+    document.getElementById('inv-qty').value = 1;
     document.getElementById('inv-date').valueAsDate = new Date();
-    alert('تم حفظ الفاتورة وخصم المبلغ من الحساب بنجاح');
+    updateLiveTotal();
+
     switchTab('home');
+    openSingleInvoiceModal(inv.id);
+  }
+
+  function openSingleInvoiceModal(id) {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+    activeReceiptInv = inv;
+    const accName = (accounts.find(a => a.id === inv.accountId) || {}).name || '';
+    const qty = inv.qty || 1;
+    const unit = inv.unitPrice ? roundHalala(inv.unitPrice) : roundHalala(inv.amount);
+
+    document.getElementById('rec-id-date').textContent = `التاريخ: ${inv.date} | رقم: #${inv.id.slice(-5)}`;
+    document.getElementById('rec-acc').textContent = accName;
+    document.getElementById('rec-cat').textContent = inv.category;
+    document.getElementById('rec-qty').textContent = qty;
+    document.getElementById('rec-unit').textContent = fmt(unit);
+    document.getElementById('rec-total').textContent = fmt(inv.amount);
+
+    if (inv.note) {
+      document.getElementById('rec-note-row').style.display = 'flex';
+      document.getElementById('rec-note').textContent = inv.note;
+    } else {
+      document.getElementById('rec-note-row').style.display = 'none';
+    }
+
+    document.getElementById('single-invoice-modal').classList.add('open');
+  }
+
+  function closeReceiptModal() {
+    document.getElementById('single-invoice-modal').classList.remove('open');
+  }
+
+  async function savePdfElement(element, fileName, title, btnEl, defaultText) {
+    if (typeof html2pdf === 'undefined') {
+      alert('تأكد من اتصالك بالإنترنت لتجهيز ملف PDF.');
+      return;
+    }
+    btnEl.textContent = '⏳ جاري التجهيز...';
+    btnEl.disabled = true;
+
+    try {
+      const opt = {
+        margin: 8,
+        filename: fileName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      const base64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
+      const base64Content = base64DataUri.split(',')[1];
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+        const saved = await window.Capacitor.Plugins.Filesystem.writeFile({
+          path: fileName,
+          data: base64Content,
+          directory: 'CACHE'
+        });
+        await window.Capacitor.Plugins.Share.share({
+          title: title,
+          url: saved.uri,
+          dialogTitle: 'اختر مكان حفظ أو طباعة ملف PDF'
+        });
+      } else {
+        await html2pdf().set(opt).from(element).save();
+      }
+    } catch (e) {
+      if (e && !String(e).includes('canceled')) {
+        alert('تنبيه: ' + e);
+      }
+    } finally {
+      btnEl.textContent = defaultText;
+      btnEl.disabled = false;
+    }
+  }
+
+  async function exportSingleInvoicePDF() {
+    if (!activeReceiptInv) return;
+    const btn = document.getElementById('btn-single-pdf');
+    const element = document.getElementById('single-receipt-area');
+    const fileName = `فاتورة_${activeReceiptInv.category}_${activeReceiptInv.date}.pdf`;
+    await savePdfElement(element, fileName, 'فاتورة محاسب الخاص - أبو عمر', btn, '📄 حفظ / طباعة هذه الفاتورة PDF');
   }
 
   function deleteInvoice(id) {
@@ -439,11 +614,15 @@
           <div class="inv-item">
             <div class="inv-info">
               <h4>${inv.category} ${inv.note ? '- ' + inv.note : ''}</h4>
+              <span>${formatInvoiceSubtitle(inv)}</span>
               <span>${inv.date} | ${accName}</span>
             </div>
             <div class="inv-amount">
               <strong>${fmt(inv.amount)}</strong>
-              <button class="btn btn-danger" onclick="deleteInvoice('${inv.id}')">حذف</button>
+              <div class="inv-actions">
+                <button class="btn-mini-pdf" onclick="openSingleInvoiceModal('${inv.id}')">PDF</button>
+                <button class="btn btn-danger" onclick="deleteInvoice('${inv.id}')">حذف</button>
+              </div>
             </div>
           </div>
         `;
@@ -455,58 +634,24 @@
     const btn = document.getElementById('btn-pdf');
     const pdfHeader = document.getElementById('pdf-header');
     const pdfSubtitle = document.getElementById('pdf-subtitle');
-    const delBtns = document.querySelectorAll('#pdf-report-area .btn-danger');
+    const actionBtns = document.querySelectorAll('#pdf-report-area .inv-actions');
     const selDate = document.getElementById('rep-date').value || new Date().toISOString().slice(0, 10);
     const fileName = `تقرير_محاسب_ابو_عمر_${selDate}.pdf`;
 
-    if (typeof html2pdf === 'undefined') {
-      alert('تأكد من اتصالك بالإنترنت لتجهيز ملف PDF.');
-      return;
-    }
-
-    btn.textContent = '⏳ جاري التجهيز...';
-    btn.disabled = true;
     pdfHeader.style.display = 'block';
     pdfSubtitle.textContent = 'تاريخ التقرير: ' + selDate;
-    delBtns.forEach(b => b.style.display = 'none');
+    actionBtns.forEach(b => b.style.display = 'none');
 
-    try {
-      const element = document.getElementById('pdf-report-area');
-      const opt = {
-        margin: 8,
-        filename: fileName,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
+    await savePdfElement(
+      document.getElementById('pdf-report-area'),
+      fileName,
+      'تقرير محاسب الخاص - أبو عمر',
+      btn,
+      '📄 تحويل التقرير PDF'
+    );
 
-      const base64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
-      const base64Content = base64DataUri.split(',')[1];
-
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
-        const saved = await window.Capacitor.Plugins.Filesystem.writeFile({
-          path: fileName,
-          data: base64Content,
-          directory: 'CACHE'
-        });
-        await window.Capacitor.Plugins.Share.share({
-          title: 'تقرير محاسب الخاص - أبو عمر',
-          url: saved.uri,
-          dialogTitle: 'اختر مكان حفظ أو طباعة ملف PDF'
-        });
-      } else {
-        await html2pdf().set(opt).from(element).save();
-      }
-    } catch (e) {
-      if (e && !String(e).includes('canceled')) {
-        alert('تنبيه: ' + e);
-      }
-    } finally {
-      pdfHeader.style.display = 'none';
-      delBtns.forEach(b => b.style.display = 'inline-block');
-      btn.textContent = '📄 تحويل إلى PDF';
-      btn.disabled = false;
-    }
+    pdfHeader.style.display = 'none';
+    actionBtns.forEach(b => b.style.display = 'flex');
   }
 
   function renderSettings() {
