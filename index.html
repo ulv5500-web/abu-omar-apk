@@ -10,6 +10,7 @@
 <title>محاسب الخاص أبو عمر</title>
 <link id="manifest-link" rel="manifest">
 <link id="apple-icon" rel="apple-touch-icon">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root {
     --primary: #0f5132;
@@ -36,7 +37,7 @@
     background: var(--card); border-radius: 14px; padding: 16px;
     margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid var(--border);
   }
-  .card-title { font-weight: 700; font-size: 1rem; margin: 0 0 12px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-weight: 700; font-size: 1rem; margin: 0 0 12px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
   .stat-box { background: #f8faf9; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); }
   .stat-label { font-size: 0.72rem; color: var(--muted); display: block; margin-bottom: 4px; }
@@ -60,6 +61,7 @@
     width: 100%; padding: 12px; border: none; border-radius: 10px;
     background: var(--primary); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
   }
+  button.btn-pdf { background: #0284c7; width: auto; padding: 7px 12px; font-size: 0.8rem; }
   button.btn-secondary { background: #e2e8f0; color: var(--text); margin-top: 8px; }
   button.btn-danger { background: var(--danger); padding: 6px 10px; font-size: 0.75rem; width: auto; border-radius: 6px; }
   .inv-item {
@@ -167,7 +169,10 @@
   <!-- الصفحة 3: التقارير اليومية والشهرية والسنوية -->
   <div id="page-reports" class="page">
     <div class="card">
-      <div class="card-title">التقارير المالية (يومي / شهري / سنوي)</div>
+      <div class="card-title">
+        <span>التقارير المالية</span>
+        <button class="btn btn-pdf" id="btn-pdf" onclick="exportReportPDF()">📄 تحويل إلى PDF</button>
+      </div>
       <div class="filter-row">
         <select id="rep-type" onchange="renderReports()">
           <option value="daily">تقرير يومي</option>
@@ -183,24 +188,31 @@
         </select>
       </div>
 
-      <div class="summary-grid" style="margin-bottom: 14px;">
-        <div class="stat-box">
-          <span class="stat-label">مصروف الفترة</span>
-          <span class="stat-val val-red" id="rep-spent">0</span>
+      <div id="pdf-report-area" style="background:#fff; padding:6px;">
+        <div id="pdf-header" style="display:none; text-align:center; border-bottom:2px solid #0f5132; padding-bottom:8px; margin-bottom:12px;">
+          <h2 style="margin:0; color:#0f5132; font-size:1.15rem;">تقرير محاسب الخاص - أبو عمر</h2>
+          <p id="pdf-subtitle" style="margin:4px 0 0; font-size:0.8rem; color:#6c757d;"></p>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">عدد الفواتير</span>
-          <span class="stat-val val-dark" id="rep-count">0</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-label">المتبقي الكلي</span>
-          <span class="stat-val val-green" id="rep-rem">0</span>
-        </div>
-      </div>
 
-      <div id="report-breakdown" style="margin-bottom:14px;"></div>
-      <div class="card-title" style="font-size:0.9rem;">سجل فواتير الفترة</div>
-      <div id="report-list"></div>
+        <div class="summary-grid" style="margin-bottom: 14px;">
+          <div class="stat-box">
+            <span class="stat-label">مصروف الفترة</span>
+            <span class="stat-val val-red" id="rep-spent">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">عدد الفواتير</span>
+            <span class="stat-val val-dark" id="rep-count">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">المتبقي الكلي</span>
+            <span class="stat-val val-green" id="rep-rem">0</span>
+          </div>
+        </div>
+
+        <div id="report-breakdown" style="margin-bottom:14px;"></div>
+        <div class="card-title" style="font-size:0.9rem;">سجل فواتير الفترة</div>
+        <div id="report-list"></div>
+      </div>
     </div>
   </div>
 
@@ -214,10 +226,16 @@
     </div>
 
     <div class="card">
-      <div class="card-title">النسخ الاحتياطي للبيانات</div>
-      <button class="btn btn-secondary" onclick="exportData()">تصدير نسخة احتياطية (حفظ ملف)</button>
-      <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
-      <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">استعادة نسخة احتياطية</button>
+      <div class="card-title">النسخ الاحتياطي واسترجاع البيانات</div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">اختر طريقة الحفظ المناسبة لجوالك:</p>
+      <button class="btn" style="margin-bottom:8px;" onclick="shareBackupFile()">📤 تصدير / مشاركة ملف النسخة الاحتياطية</button>
+      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="copyBackupText()">📋 نسخ كود النسخة الاحتياطية (نص)</button>
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+      <label>استعادة نسخة احتياطية من ملف:</label>
+      <input type="file" id="import-file" accept=".json,application/json,text/plain" onchange="importData(event)">
+      <label>أو الصق كود النسخة الاحتياطية هنا للاسترجاع:</label>
+      <textarea id="restore-text" rows="3" placeholder="الصق النص المنسوخ هنا ثم اضغط زر الاسترجاع..."></textarea>
+      <button class="btn btn-secondary" onclick="importBackupText()">🔄 استرجاع البيانات من النص</button>
     </div>
   </div>
 </div>
@@ -433,6 +451,64 @@
     }
   }
 
+  async function exportReportPDF() {
+    const btn = document.getElementById('btn-pdf');
+    const pdfHeader = document.getElementById('pdf-header');
+    const pdfSubtitle = document.getElementById('pdf-subtitle');
+    const delBtns = document.querySelectorAll('#pdf-report-area .btn-danger');
+    const selDate = document.getElementById('rep-date').value || new Date().toISOString().slice(0, 10);
+    const fileName = `تقرير_محاسب_ابو_عمر_${selDate}.pdf`;
+
+    if (typeof html2pdf === 'undefined') {
+      alert('تأكد من اتصالك بالإنترنت لتجهيز ملف PDF.');
+      return;
+    }
+
+    btn.textContent = '⏳ جاري التجهيز...';
+    btn.disabled = true;
+    pdfHeader.style.display = 'block';
+    pdfSubtitle.textContent = 'تاريخ التقرير: ' + selDate;
+    delBtns.forEach(b => b.style.display = 'none');
+
+    try {
+      const element = document.getElementById('pdf-report-area');
+      const opt = {
+        margin: 8,
+        filename: fileName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      const base64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
+      const base64Content = base64DataUri.split(',')[1];
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+        const saved = await window.Capacitor.Plugins.Filesystem.writeFile({
+          path: fileName,
+          data: base64Content,
+          directory: 'CACHE'
+        });
+        await window.Capacitor.Plugins.Share.share({
+          title: 'تقرير محاسب الخاص - أبو عمر',
+          url: saved.uri,
+          dialogTitle: 'اختر مكان حفظ أو طباعة ملف PDF'
+        });
+      } else {
+        await html2pdf().set(opt).from(element).save();
+      }
+    } catch (e) {
+      if (e && !String(e).includes('canceled')) {
+        alert('تنبيه: ' + e);
+      }
+    } finally {
+      pdfHeader.style.display = 'none';
+      delBtns.forEach(b => b.style.display = 'inline-block');
+      btn.textContent = '📄 تحويل إلى PDF';
+      btn.disabled = false;
+    }
+  }
+
   function renderSettings() {
     const el = document.getElementById('edit-accounts-list');
     el.innerHTML = accounts.map((acc, idx) => `
@@ -455,13 +531,62 @@
     switchTab('home');
   }
 
-  function exportData() {
-    const data = JSON.stringify({ accounts, invoices }, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `محاسب_ابو_عمر_${new Date().toISOString().slice(0,10)}.json`;
-    a.click();
+  async function shareBackupFile() {
+    const fileName = `محاسب_ابو_عمر_${new Date().toISOString().slice(0,10)}.json`;
+    const jsonText = JSON.stringify({ accounts, invoices }, null, 2);
+
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+      try {
+        const base64Content = btoa(unescape(encodeURIComponent(jsonText)));
+        const saved = await window.Capacitor.Plugins.Filesystem.writeFile({
+          path: fileName,
+          data: base64Content,
+          directory: 'CACHE'
+        });
+        await window.Capacitor.Plugins.Share.share({
+          title: 'نسخة احتياطية - محاسب الخاص أبو عمر',
+          url: saved.uri,
+          dialogTitle: 'اختر مكان حفظ النسخة الاحتياطية'
+        });
+        return;
+      } catch (e) {}
+    }
+
+    try {
+      const blob = new Blob([jsonText], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+    } catch (e) {}
+    copyBackupText();
+  }
+
+  function copyBackupText() {
+    const dataStr = JSON.stringify({ accounts, invoices });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(dataStr).then(() => {
+        alert('تم نسخ كود النسخة الاحتياطية! الصقه في الواتساب أو الملاحظات لحفظه.');
+      }).catch(() => {
+        document.getElementById('restore-text').value = dataStr;
+        alert('تم وضع كود النسخة الاحتياطية في المربع بالأسفل، حدده وانسخه.');
+      });
+    } else {
+      document.getElementById('restore-text').value = dataStr;
+      alert('تم وضع كود النسخة الاحتياطية في المربع بالأسفل، حدده وانسخه.');
+    }
+  }
+
+  function applyBackupObject(parsed) {
+    if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.invoices)) {
+      accounts = parsed.accounts;
+      invoices = parsed.invoices;
+      saveState();
+      alert('تمت استعادة البيانات بنجاح!');
+      switchTab('home');
+    } else {
+      alert('بيانات النسخة الاحتياطية غير صحيحة.');
+    }
   }
 
   function importData(e) {
@@ -469,20 +594,15 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(ev) {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        if (parsed.accounts && parsed.invoices) {
-          accounts = parsed.accounts;
-          invoices = parsed.invoices;
-          saveState();
-          alert('تمت استعادة البيانات بنجاح');
-          switchTab('home');
-        }
-      } catch (err) {
-        alert('الملف غير صالح');
-      }
+      try { applyBackupObject(JSON.parse(ev.target.result)); } catch (err) { alert('الملف غير صالح'); }
     };
     reader.readAsText(file);
+  }
+
+  function importBackupText() {
+    const raw = document.getElementById('restore-text').value.trim();
+    if (!raw) return alert('الرجاء لصق كود النسخة الاحتياطية أولاً.');
+    try { applyBackupObject(JSON.parse(raw)); } catch (err) { alert('الكود غير صالح'); }
   }
 
   const today = new Date().toISOString().slice(0, 10);
