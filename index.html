@@ -98,15 +98,15 @@
   .filter-row select, .filter-row input { margin-bottom: 0; }
   .badge { padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; background: #e8f5e9; color: var(--primary); font-weight: 700; }
 
-  /* نافذة الفاتورة الفردية للطباعة */
+  /* نافذة معاينة الفاتورة */
   .modal-overlay {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
     z-index: 200; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-overlay.open { display: flex; }
   .modal-box {
     background: #fff; border-radius: 16px; width: 100%; max-width: 460px;
-    padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+    padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;
   }
   .receipt-paper {
     border: 2px solid #0f5132; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 12px;
@@ -114,9 +114,9 @@
   .receipt-head { text-align: center; border-bottom: 1.5px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
   .receipt-head h3 { margin: 0; color: #0f5132; font-size: 1.15rem; }
   .receipt-head p { margin: 4px 0 0; font-size: 0.78rem; color: #6c757d; }
-  .receipt-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+  .receipt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; gap: 10px; }
   .receipt-total {
-    background: #f4f6f5; padding: 10px; border-radius: 8px; margin-top: 10px;
+    background: #e8f5e9; border: 1px solid #198754; padding: 11px; border-radius: 8px; margin-top: 10px;
     display: flex; justify-content: space-between; font-weight: 800; font-size: 1.05rem; color: #0f5132;
   }
 </style>
@@ -232,31 +232,24 @@
         </select>
       </div>
 
-      <div id="pdf-report-area" style="background:#fff; padding:6px;">
-        <div id="pdf-header" style="display:none; text-align:center; border-bottom:2px solid #0f5132; padding-bottom:8px; margin-bottom:12px;">
-          <h2 style="margin:0; color:#0f5132; font-size:1.15rem;">تقرير محاسب الخاص - أبو عمر</h2>
-          <p id="pdf-subtitle" style="margin:4px 0 0; font-size:0.8rem; color:#6c757d;"></p>
+      <div class="summary-grid" style="margin-bottom: 14px;">
+        <div class="stat-box">
+          <span class="stat-label">مصروف الفترة</span>
+          <span class="stat-val val-red" id="rep-spent">0</span>
         </div>
-
-        <div class="summary-grid" style="margin-bottom: 14px;">
-          <div class="stat-box">
-            <span class="stat-label">مصروف الفترة</span>
-            <span class="stat-val val-red" id="rep-spent">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">عدد الفواتير</span>
-            <span class="stat-val val-dark" id="rep-count">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">المتبقي الكلي</span>
-            <span class="stat-val val-green" id="rep-rem">0</span>
-          </div>
+        <div class="stat-box">
+          <span class="stat-label">عدد الفواتير</span>
+          <span class="stat-val val-dark" id="rep-count">0</span>
         </div>
-
-        <div id="report-breakdown" style="margin-bottom:14px;"></div>
-        <div class="card-title" style="font-size:0.9rem;">سجل فواتير الفترة</div>
-        <div id="report-list"></div>
+        <div class="stat-box">
+          <span class="stat-label">المتبقي الكلي</span>
+          <span class="stat-val val-green" id="rep-rem">0</span>
+        </div>
       </div>
+
+      <div id="report-breakdown" style="margin-bottom:14px;"></div>
+      <div class="card-title" style="font-size:0.9rem;">سجل فواتير الفترة</div>
+      <div id="report-list"></div>
     </div>
   </div>
 
@@ -284,10 +277,10 @@
   </div>
 </div>
 
-<!-- نافذة عرض وطباعة الفاتورة الواحدة PDF -->
+<!-- نافذة معاينة الفاتورة الواحدة -->
 <div id="single-invoice-modal" class="modal-overlay">
   <div class="modal-box">
-    <div id="single-receipt-area" class="receipt-paper">
+    <div class="receipt-paper">
       <div class="receipt-head">
         <h3>🐑 سند فاتورة - محاسب الخاص أبو عمر</h3>
         <p id="rec-id-date"></p>
@@ -492,7 +485,7 @@
     const qty = inv.qty || 1;
     const unit = inv.unitPrice ? roundHalala(inv.unitPrice) : roundHalala(inv.amount);
 
-    document.getElementById('rec-id-date').textContent = `التاريخ: ${inv.date} | رقم: #${inv.id.slice(-5)}`;
+    document.getElementById('rec-id-date').textContent = `التاريخ: ${inv.date} | رقم الفاتورة: #${inv.id.slice(-5)}`;
     document.getElementById('rec-acc').textContent = accName;
     document.getElementById('rec-cat').textContent = inv.category;
     document.getElementById('rec-qty').textContent = qty;
@@ -513,7 +506,8 @@
     document.getElementById('single-invoice-modal').classList.remove('open');
   }
 
-  async function savePdfElement(element, fileName, title, btnEl, defaultText) {
+  // دالة إنشاء وتصدير PDF كاملة بدون قص وبجودة A4 عالية
+  async function generateCleanPDF(htmlContent, fileName, shareTitle, btnEl, defaultText) {
     if (typeof html2pdf === 'undefined') {
       alert('تأكد من اتصالك بالإنترنت لتجهيز ملف PDF.');
       return;
@@ -521,16 +515,36 @@
     btnEl.textContent = '⏳ جاري التجهيز...';
     btnEl.disabled = true;
 
+    // إنشاء حاوية نظيفة ومستقلة في أعلى الصفحة لتفادي أي قص بسبب التمرير أو النوافذ المنبثقة
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.top = '0';
+    wrapper.style.left = '0';
+    wrapper.style.width = '720px';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.zIndex = '-9999';
+    wrapper.style.padding = '24px';
+    wrapper.style.direction = 'rtl';
+    wrapper.style.fontFamily = "system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+    wrapper.innerHTML = htmlContent;
+    document.body.appendChild(wrapper);
+
     try {
       const opt = {
-        margin: 8,
+        margin: [10, 10, 10, 10],
         filename: fileName,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: 760
+        },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
-      const base64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
+      const base64DataUri = await html2pdf().set(opt).from(wrapper).outputPdf('datauristring');
       const base64Content = base64DataUri.split(',')[1];
 
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
@@ -540,18 +554,19 @@
           directory: 'CACHE'
         });
         await window.Capacitor.Plugins.Share.share({
-          title: title,
+          title: shareTitle,
           url: saved.uri,
           dialogTitle: 'اختر مكان حفظ أو طباعة ملف PDF'
         });
       } else {
-        await html2pdf().set(opt).from(element).save();
+        await html2pdf().set(opt).from(wrapper).save();
       }
     } catch (e) {
       if (e && !String(e).includes('canceled')) {
         alert('تنبيه: ' + e);
       }
     } finally {
+      document.body.removeChild(wrapper);
       btnEl.textContent = defaultText;
       btnEl.disabled = false;
     }
@@ -559,10 +574,76 @@
 
   async function exportSingleInvoicePDF() {
     if (!activeReceiptInv) return;
+    const inv = activeReceiptInv;
     const btn = document.getElementById('btn-single-pdf');
-    const element = document.getElementById('single-receipt-area');
-    const fileName = `فاتورة_${activeReceiptInv.category}_${activeReceiptInv.date}.pdf`;
-    await savePdfElement(element, fileName, 'فاتورة محاسب الخاص - أبو عمر', btn, '📄 حفظ / طباعة هذه الفاتورة PDF');
+    const accName = (accounts.find(a => a.id === inv.accountId) || {}).name || '';
+    const qty = inv.qty || 1;
+    const unit = inv.unitPrice ? roundHalala(inv.unitPrice) : roundHalala(inv.amount);
+    const fileName = `فاتورة_${inv.category}_${inv.date}.pdf`;
+
+    const html = `
+      <div style="border: 3px solid #0f5132; border-radius: 16px; padding: 28px; background: #ffffff; color: #1c2520;">
+        <div style="text-align: center; background: #0f5132; color: #ffffff; padding: 18px; border-radius: 12px; margin-bottom: 22px;">
+          <h1 style="margin: 0; font-size: 26px;">🐑 سند فاتورة مشتريات / مصروف</h1>
+          <p style="margin: 6px 0 0; font-size: 16px; opacity: 0.95;">محاسب الخاص - أبو عمر</p>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; background: #f8faf9; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 20px; font-size: 15px;">
+          <span><strong>رقم الفاتورة:</strong> #${inv.id.slice(-5)}</span>
+          <span><strong>التاريخ:</strong> ${inv.date}</span>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 16px;">
+          <tr>
+            <td style="padding: 14px; border: 1px solid #cbd5e1; background: #f1f5f9; width: 38%; font-weight: bold;">الحساب المسحوب منه</td>
+            <td style="padding: 14px; border: 1px solid #cbd5e1;">${accName}</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: bold;">الصنف / البيان</td>
+            <td style="padding: 14px; border: 1px solid #cbd5e1;">${inv.category}</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: bold;">العدد / الكمية</td>
+            <td style="padding: 14px; border: 1px solid #cbd5e1;">${qty}</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: bold;">سعر الحبة / الرأس الواحد</td>
+            <td style="padding: 14px; border: 1px solid #cbd5e1;">${fmt(unit)}</td>
+          </tr>
+          ${inv.note ? `
+          <tr>
+            <td style="padding: 14px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: bold;">ملاحظات إضافية</td>
+            <td style="padding: 14px; border: 1px solid #cbd5e1;">${inv.note}</td>
+          </tr>` : ''}
+        </table>
+
+        <div style="background: #e8f5e9; border: 2px solid #198754; border-radius: 12px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: bold; color: #0f5132;">
+          <span>المبلغ الإجمالي المدفوع:</span>
+          <span>${fmt(inv.amount)}</span>
+        </div>
+
+        <div style="text-align: center; margin-top: 24px; padding-top: 12px; border-top: 1px dashed #cbd5e1; font-size: 13px; color: #6c757d;">
+          تم إصدار هذا السند إلكترونياً من تطبيق محاسب الخاص أبو عمر
+        </div>
+      </div>
+    `;
+
+    await generateCleanPDF(html, fileName, 'فاتورة محاسب الخاص - أبو عمر', btn, '📄 حفظ / طباعة هذه الفاتورة PDF');
+  }
+
+  function getFilteredInvoices() {
+    const type = document.getElementById('rep-type').value;
+    const selDate = document.getElementById('rep-date').value;
+    const selAcc = document.getElementById('rep-account').value;
+
+    return invoices.filter(inv => {
+      if (selAcc !== 'all' && inv.accountId !== selAcc) return false;
+      if (type === 'all' || !selDate) return true;
+      if (type === 'daily') return inv.date === selDate;
+      if (type === 'monthly') return inv.date.slice(0, 7) === selDate.slice(0, 7);
+      if (type === 'yearly') return inv.date.slice(0, 4) === selDate.slice(0, 4);
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date));
   }
 
   function deleteInvoice(id) {
@@ -573,18 +654,8 @@
   }
 
   function renderReports() {
-    const type = document.getElementById('rep-type').value;
-    const selDate = document.getElementById('rep-date').value;
     const selAcc = document.getElementById('rep-account').value;
-
-    const filtered = invoices.filter(inv => {
-      if (selAcc !== 'all' && inv.accountId !== selAcc) return false;
-      if (type === 'all' || !selDate) return true;
-      if (type === 'daily') return inv.date === selDate;
-      if (type === 'monthly') return inv.date.slice(0, 7) === selDate.slice(0, 7);
-      if (type === 'yearly') return inv.date.slice(0, 4) === selDate.slice(0, 4);
-      return true;
-    }).sort((a, b) => b.date.localeCompare(a.date));
+    const filtered = getFilteredInvoices();
 
     const periodSpent = roundHalala(filtered.reduce((s, i) => s + Number(i.amount), 0));
     const totalDep = roundHalala(accounts.filter(a => selAcc === 'all' || a.id === selAcc).reduce((s, a) => s + Number(a.deposited), 0));
@@ -632,26 +703,78 @@
 
   async function exportReportPDF() {
     const btn = document.getElementById('btn-pdf');
-    const pdfHeader = document.getElementById('pdf-header');
-    const pdfSubtitle = document.getElementById('pdf-subtitle');
-    const actionBtns = document.querySelectorAll('#pdf-report-area .inv-actions');
     const selDate = document.getElementById('rep-date').value || new Date().toISOString().slice(0, 10);
+    const selAcc = document.getElementById('rep-account').value;
+    const accTitle = selAcc === 'all' ? 'جميع الحسابات' : ((accounts.find(a => a.id === selAcc) || {}).name || '');
+    const filtered = getFilteredInvoices();
+
+    const periodSpent = roundHalala(filtered.reduce((s, i) => s + Number(i.amount), 0));
+    const totalDep = roundHalala(accounts.filter(a => selAcc === 'all' || a.id === selAcc).reduce((s, a) => s + Number(a.deposited), 0));
+    const totalAllSpent = roundHalala(invoices.filter(i => selAcc === 'all' || i.accountId === selAcc).reduce((s, i) => s + Number(i.amount), 0));
+    const remTotal = roundHalala(totalDep - totalAllSpent);
+
+    const rowsHtml = filtered.length === 0
+      ? `<tr><td colspan="6" style="padding:14px; text-align:center; border:1px solid #cbd5e1;">لا توجد فواتير في هذه الفترة</td></tr>`
+      : filtered.map((inv, index) => {
+          const aName = (accounts.find(a => a.id === inv.accountId) || {}).name || '';
+          const qty = inv.qty || 1;
+          const unit = inv.unitPrice ? roundHalala(inv.unitPrice) : roundHalala(inv.amount);
+          return `
+            <tr style="background: ${index % 2 === 0 ? '#ffffff' : '#f8faf9'};">
+              <td style="padding: 9px; border: 1px solid #cbd5e1; text-align: center;">${inv.date}</td>
+              <td style="padding: 9px; border: 1px solid #cbd5e1;">${aName}</td>
+              <td style="padding: 9px; border: 1px solid #cbd5e1;"><strong>${inv.category}</strong>${inv.note ? '<br><small style="color:#6c757d;">' + inv.note + '</small>' : ''}</td>
+              <td style="padding: 9px; border: 1px solid #cbd5e1; text-align: center;">${qty}</td>
+              <td style="padding: 9px; border: 1px solid #cbd5e1; text-align: center;">${fmt(unit)}</td>
+              <td style="padding: 9px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; color: #dc3545;">${fmt(inv.amount)}</td>
+            </tr>
+          `;
+        }).join('');
+
+    const html = `
+      <div style="border: 2px solid #0f5132; border-radius: 14px; padding: 22px; background: #ffffff; color: #1c2520;">
+        <div style="text-align: center; background: #0f5132; color: #ffffff; padding: 16px; border-radius: 10px; margin-bottom: 18px;">
+          <h1 style="margin: 0; font-size: 22px;">🐑 التقرير المالي المفصل - محاسب الخاص أبو عمر</h1>
+          <p style="margin: 6px 0 0; font-size: 14px;">الحساب: ${accTitle} | تاريخ الإصدار: ${selDate}</p>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; text-align: center;">
+          <tr>
+            <td style="padding: 12px; border: 1px solid #cbd5e1; background: #f8faf9; width: 33%;">
+              <div style="font-size: 13px; color: #6c757d;">مصروف الفترة</div>
+              <div style="font-size: 18px; font-weight: bold; color: #dc3545; margin-top: 4px;">${fmt(periodSpent)}</div>
+            </td>
+            <td style="padding: 12px; border: 1px solid #cbd5e1; background: #f8faf9; width: 33%;">
+              <div style="font-size: 13px; color: #6c757d;">عدد الفواتير</div>
+              <div style="font-size: 18px; font-weight: bold; color: #1c2520; margin-top: 4px;">${filtered.length}</div>
+            </td>
+            <td style="padding: 12px; border: 1px solid #cbd5e1; background: #f8faf9; width: 33%;">
+              <div style="font-size: 13px; color: #6c757d;">الرصيد المتبقي الكلي</div>
+              <div style="font-size: 18px; font-weight: bold; color: #198754; margin-top: 4px;">${fmt(remTotal)}</div>
+            </td>
+          </tr>
+        </table>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background: #0f5132; color: #ffffff;">
+              <th style="padding: 10px; border: 1px solid #0f5132;">التاريخ</th>
+              <th style="padding: 10px; border: 1px solid #0f5132;">الحساب</th>
+              <th style="padding: 10px; border: 1px solid #0f5132;">الصنف / البيان</th>
+              <th style="padding: 10px; border: 1px solid #0f5132;">العدد</th>
+              <th style="padding: 10px; border: 1px solid #0f5132;">سعر الحبة</th>
+              <th style="padding: 10px; border: 1px solid #0f5132;">الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
+
     const fileName = `تقرير_محاسب_ابو_عمر_${selDate}.pdf`;
-
-    pdfHeader.style.display = 'block';
-    pdfSubtitle.textContent = 'تاريخ التقرير: ' + selDate;
-    actionBtns.forEach(b => b.style.display = 'none');
-
-    await savePdfElement(
-      document.getElementById('pdf-report-area'),
-      fileName,
-      'تقرير محاسب الخاص - أبو عمر',
-      btn,
-      '📄 تحويل التقرير PDF'
-    );
-
-    pdfHeader.style.display = 'none';
-    actionBtns.forEach(b => b.style.display = 'flex');
+    await generateCleanPDF(html, fileName, 'تقرير محاسب الخاص - أبو عمر', btn, '📄 تحويل التقرير PDF');
   }
 
   function renderSettings() {
